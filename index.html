@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>パチッ！</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Zen+Maru+Gothic:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #1a0a2e;
+    --accent1: #ff4fc8;
+    --accent2: #ffe44f;
+    --accent3: #4ff0b8;
+    --accent4: #ff6b4f;
+    --white: #fff9f0;
+    --miss: #ff3a3a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s;
+  }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    gap: 0;
+    background: var(--bg);
+  }
+
+  .title-deco {
+    font-size: 5rem;
+    animation: bounce 1s infinite alternate ease-in-out;
+    margin-bottom: 8px;
+  }
+
+  @keyframes bounce {
+    from { transform: translateY(0) rotate(-5deg); }
+    to   { transform: translateY(-16px) rotate(5deg); }
+  }
+
+  .title-text {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.1em;
+    text-shadow: 4px 4px 0 var(--accent1), 8px 8px 0 rgba(255,79,200,0.3);
+    margin-bottom: 4px;
+  }
+
+  .title-sub {
+    font-size: 0.9rem;
+    color: var(--accent3);
+    letter-spacing: 0.2em;
+    margin-bottom: 48px;
+  }
+
+  .start-btn {
+    background: var(--accent1);
+    color: var(--white);
+    border: none;
+    border-radius: 50px;
+    padding: 18px 56px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #a0007a, 0 12px 30px rgba(255,79,200,0.4);
+    transition: transform 0.1s, box-shadow 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .start-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #a0007a, 0 4px 20px rgba(255,79,200,0.3);
+  }
+
+  .hi-score-display {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: var(--accent2);
+    letter-spacing: 0.1em;
+  }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen {
+    background: var(--bg);
+    gap: 0;
+  }
+
+  /* top bar */
+  .top-bar {
+    width: 100%;
+    padding: 16px 24px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .score-label {
+    font-size: 0.7rem;
+    color: var(--accent3);
+    letter-spacing: 0.15em;
+  }
+
+  .score-value {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 2.2rem;
+    color: var(--white);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .lives {
+    display: flex;
+    gap: 6px;
+    font-size: 1.4rem;
+  }
+
+  .life { transition: transform 0.2s; }
+  .life.lost { filter: grayscale(1) opacity(0.3); transform: scale(0.8); }
+
+  /* combo */
+  .combo-display {
+    font-size: 0.75rem;
+    color: var(--accent2);
+    letter-spacing: 0.1em;
+    min-height: 1.1em;
+    text-align: center;
+    padding: 0 24px;
+    flex-shrink: 0;
+  }
+
+  /* main game area */
+  .game-area {
+    flex: 1;
+    width: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* ===== TIMING BAR GAME (bar game) ===== */
+  .bar-container {
+    width: 86%;
+    max-width: 340px;
+    position: relative;
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 28px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bar-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: var(--accent3);
+    opacity: 0.3;
+    border-radius: 12px;
+    transition: opacity 0.1s;
+  }
+
+  .bar-perfect-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: var(--accent2);
+    opacity: 0.5;
+    border-radius: 12px;
+  }
+
+  .bar-cursor {
+    position: absolute;
+    top: -4px; bottom: -4px;
+    width: 10px;
+    border-radius: 5px;
+    background: var(--white);
+    box-shadow: 0 0 12px var(--white), 0 0 24px var(--white);
+    transform: translateX(-50%);
+  }
+
+  .bar-label {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 1rem;
+    color: var(--white);
+    opacity: 0.7;
+    letter-spacing: 0.05em;
+  }
+
+  .tap-target-bar {
+    width: 86%;
+    max-width: 340px;
+    height: 72px;
+    margin-top: 24px;
+    background: var(--accent1);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: 0.1em;
+    box-shadow: 0 6px 0 #a0007a;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+
+  .tap-target-bar:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #a0007a;
+  }
+
+  /* ===== APPEAR GAME ===== */
+  .appear-area {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .appear-target {
+    width: 88px; height: 88px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.6rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transform: scale(0);
+    position: absolute;
+  }
+
+  .appear-target.show {
+    animation: pop-in 0.18s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+  }
+
+  .appear-target.hit {
+    animation: pop-out 0.2s ease-in forwards;
+  }
+
+  @keyframes pop-in {
+    from { transform: scale(0) rotate(-15deg); }
+    to   { transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes pop-out {
+    from { transform: scale(1); opacity: 1; }
+    to   { transform: scale(1.6); opacity: 0; }
+  }
+
+  /* ===== SWIPE GAME (ひっぱれ！) ===== */
+  .swipe-area {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    position: relative;
+    touch-action: none;
+  }
+
+  .swipe-command {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 5rem;
+    font-weight: 700;
+    color: var(--white);
+    transition: transform 0.1s;
+    filter: drop-shadow(0 0 20px currentColor);
+    user-select: none;
+  }
+
+  .swipe-command.pulse {
+    animation: swipe-pulse 0.3s ease-out;
+  }
+
+  @keyframes swipe-pulse {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  .swipe-hint {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+  }
+
+  .swipe-progress-dots {
+    display: flex;
+    gap: 10px;
+    position: absolute;
+    bottom: 24px;
+  }
+
+  .swipe-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  .swipe-dot.done {
+    background: var(--accent3);
+    transform: scale(1.2);
+  }
+
+  .swipe-dot.current {
+    background: var(--accent2);
+    transform: scale(1.4);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  .swipe-timer-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 200px;
+    height: 200px;
+    pointer-events: none;
+    opacity: 0.25;
+  }
+
+  .swipe-ring-bg  { fill: none; stroke: rgba(255,255,255,0.15); stroke-width: 4; }
+  .swipe-ring-fill {
+    fill: none;
+    stroke: var(--accent2);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transform-origin: center;
+    transform: rotate(-90deg);
+    transition: stroke-dashoffset 0.05s linear;
+  }
+
+  /* ===== DODGE GAME ===== */
+  .dodge-area {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dodge-player {
+    position: absolute;
+    bottom: 80px;
+    font-size: 2.6rem;
+    transition: left 0.15s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+
+  .dodge-obstacle {
+    position: absolute;
+    font-size: 2rem;
+    animation: fall-down linear forwards;
+  }
+
+  @keyframes fall-down {
+    from { top: -60px; }
+    to   { top: 110%; }
+  }
+
+  .dodge-ground {
+    position: absolute;
+    bottom: 60px;
+    left: 0; right: 0;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+  }
+
+  .dodge-instruction {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  /* ===== FEEDBACK OVERLAY ===== */
+  .feedback-pop {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Kaisei Decol', serif;
+    font-size: 3.5rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 100;
+    text-shadow: 3px 3px 0 rgba(0,0,0,0.3);
+  }
+
+  .feedback-pop.show {
+    animation: feedback-anim 0.6s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+  }
+
+  @keyframes feedback-anim {
+    0%   { transform: translate(-50%,-50%) scale(0) rotate(-10deg); opacity: 1; }
+    40%  { transform: translate(-50%,-60%) scale(1.1) rotate(3deg); opacity: 1; }
+    80%  { transform: translate(-50%,-70%) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(-50%,-80%) scale(0.9) rotate(0deg); opacity: 0; }
+  }
+
+  /* ===== TRANSITION / COUNTDOWN ===== */
+  #transition-screen {
+    background: var(--bg);
+    z-index: 50;
+  }
+
+  .countdown-num {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 7rem;
+    font-weight: 700;
+    color: var(--white);
+    animation: countdown-pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+  }
+
+  @keyframes countdown-pop {
+    from { transform: scale(2); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .next-game-label {
+    font-size: 1rem;
+    color: var(--accent3);
+    letter-spacing: 0.15em;
+    margin-bottom: 16px;
+  }
+
+  /* ===== RESULT SCREEN ===== */
+  #result-screen {
+    background: var(--bg);
+    gap: 20px;
+    z-index: 60;
+  }
+
+  .result-emoji { font-size: 4rem; }
+
+  .result-title {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 2.5rem;
+    color: var(--white);
+    font-weight: 700;
+    text-shadow: 3px 3px 0 var(--accent1);
+  }
+
+  .result-score-label {
+    font-size: 0.8rem;
+    color: var(--accent3);
+    letter-spacing: 0.2em;
+  }
+
+  .result-score {
+    font-family: 'Kaisei Decol', serif;
+    font-size: 4rem;
+    color: var(--accent2);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .result-new-record {
+    font-size: 0.85rem;
+    color: var(--accent1);
+    letter-spacing: 0.1em;
+    animation: pulse 0.8s infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { opacity: 0.7; }
+    to   { opacity: 1; transform: scale(1.05); }
+  }
+
+  .result-btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .btn-retry {
+    background: var(--accent1);
+    color: var(--white);
+    border: none;
+    border-radius: 50px;
+    padding: 16px 40px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #a0007a;
+    transition: transform 0.1s, box-shadow 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-retry:active { transform: translateY(3px); box-shadow: 0 2px 0 #a0007a; }
+
+  /* ===== BG PARTICLES ===== */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    animation: float-up linear infinite;
+    opacity: 0.15;
+  }
+
+  @keyframes float-up {
+    from { transform: translateY(110vh) rotate(0deg); }
+    to   { transform: translateY(-20vh) rotate(360deg); }
+  }
+
+  /* ===== MIRROR GAME ===== */
+  .mirror-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+  }
+
+  .mirror-instruction {
+    font-size: 1rem;
+    color: var(--white);
+    opacity: 0.75;
+    letter-spacing: 0.05em;
+    text-align: center;
+    min-height: 1.4em;
+  }
+
+  .mirror-sequence-display {
+    display: flex;
+    gap: 10px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mirror-seq-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.2);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .mirror-seq-dot.active {
+    transform: scale(1.35);
+    box-shadow: 0 0 16px currentColor;
+  }
+
+  .mirror-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 86%;
+    max-width: 320px;
+  }
+
+  .mirror-btn {
+    height: 100px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    border: 3px solid transparent;
+    transition: transform 0.08s, filter 0.1s;
+    filter: brightness(0.7) saturate(0.6);
+  }
+
+  .mirror-btn.lit {
+    filter: brightness(1.2) saturate(1.2);
+    transform: scale(1.06);
+    border-color: rgba(255,255,255,0.5);
+  }
+
+  .mirror-btn:active {
+    transform: scale(0.94);
+  }
+
+  /* miss flash */
+  .miss-flash {
+    position: fixed;
+    inset: 0;
+    background: var(--miss);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  .miss-flash.flash {
+    animation: flash-anim 0.35s ease-out forwards;
+  }
+
+  @keyframes flash-anim {
+    0%   { opacity: 0.5; }
+    100% { opacity: 0; }
+  }
+
+  .screen { z-index: 10; }
+</style>
+</head>
+<body>
+
+<!-- BG Particles -->
+<div class="particles" id="particles"></div>
+
+<!-- Miss Flash -->
+<div class="miss-flash" id="miss-flash"></div>
+
+<!-- Feedback -->
+<div class="feedback-pop" id="feedback-pop"></div>
+
+<!-- ===== TITLE ===== -->
+<div class="screen" id="title-screen">
+  <div class="title-deco">👏</div>
+  <div class="title-text">パチッ！</div>
+  <div class="title-sub">REFLEX GAME</div>
+  <button class="start-btn" id="start-btn">はじめる</button>
+  <div class="hi-score-display" id="hi-score-title">ハイスコア：0</div>
+</div>
+
+<!-- ===== COUNTDOWN TRANSITION ===== -->
+<div class="screen hidden" id="transition-screen">
+  <div class="next-game-label" id="next-game-label">つぎのゲーム</div>
+  <div class="countdown-num" id="countdown-num">3</div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div class="screen hidden" id="game-screen">
+  <div class="top-bar">
+    <div>
+      <div class="score-label">スコア</div>
+      <div class="score-value" id="score-value">0</div>
+    </div>
+    <div class="lives" id="lives-display">
+      <span class="life">❤️</span>
+      <span class="life">❤️</span>
+      <span class="life">❤️</span>
+    </div>
+  </div>
+  <div class="combo-display" id="combo-display"></div>
+  <div class="game-area" id="game-area">
+    <!-- dynamic content -->
+  </div>
+</div>
+
+<!-- ===== RESULT ===== -->
+<div class="screen hidden" id="result-screen">
+  <div class="result-emoji" id="result-emoji">🎉</div>
+  <div class="result-title" id="result-title">ゲームオーバー</div>
+  <div class="result-score-label">スコア</div>
+  <div class="result-score" id="result-score">0</div>
+  <div class="result-new-record hidden" id="result-new-record">★ 新記録！</div>
+  <div class="result-btns">
+    <button class="btn-retry" id="retry-btn">もういちど</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   STATE
+   ========================================================= */
+let score = 0;
+let lives = 3;
+let combo = 0;
+let hiScore = parseInt(localStorage.getItem('pachi_hi') || '0');
+let currentGame = null;
+let gamePhase = 'title';
+let roundCount = 0;
+
+// per-game clear counters — each clear = +1 difficulty
+const clears = { bar: 0, appear: 0, hold: 0, dodge: 0, mirror: 0 };
+function lv(type) { return clears[type] || 0; }
+
+const GAME_TYPES = ['bar', 'appear', 'hold', 'dodge', 'mirror'];
+const EMOJIS_APPEAR = ['🐸','⭐','🍎','🎵','🌸','🐥','💎','🍩'];
+const EMOJIS_OBSTACLE = ['💀','🌵','⚡','🔥'];
+
+/* =========================================================
+   SCREEN HELPERS
+   ========================================================= */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+/* =========================================================
+   PARTICLES
+   ========================================================= */
+(function() {
+  const container = document.getElementById('particles');
+  const colors = ['#ff4fc8','#ffe44f','#4ff0b8','#ff6b4f','#b44fff'];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 18 + 6;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*12+8}s;
+      animation-delay:${Math.random()*10}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+/* =========================================================
+   FEEDBACK
+   ========================================================= */
+function showFeedback(text, color) {
+  const el = document.getElementById('feedback-pop');
+  el.textContent = text;
+  el.style.color = color || 'var(--accent2)';
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function flashMiss() {
+  const el = document.getElementById('miss-flash');
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+/* =========================================================
+   SCORE / LIVES
+   ========================================================= */
+function addScore(pts) {
+  combo++;
+  const bonus = combo >= 5 ? 2 : 1;
+  score += pts * bonus;
+  document.getElementById('score-value').textContent = score;
+  const comboEl = document.getElementById('combo-display');
+  if (combo >= 3) {
+    comboEl.textContent = `🔥 ${combo} コンボ！`;
+  } else {
+    comboEl.textContent = '';
+  }
+}
+
+function loseLife() {
+  combo = 0;
+  document.getElementById('combo-display').textContent = '';
+  if (lives > 0) lives--;
+  const lifeEls = document.querySelectorAll('#lives-display .life');
+  lifeEls.forEach((el, i) => {
+    el.classList.toggle('lost', i >= lives);
+  });
+  flashMiss();
+  if (lives <= 0) {
+    setTimeout(endGame, 500);
+  }
+}
+
+function clearGame(type, delay) {
+  const prev = clears[type];
+  clears[type]++;
+  const newLv = clears[type];
+  // show level-up badge every clear after first
+  if (prev >= 1) {
+    setTimeout(() => {
+      showFeedback(`Lv.${newLv}！`, 'var(--accent1)');
+    }, delay - 200);
+  }
+  setTimeout(nextRound, delay);
+}
+
+/* =========================================================
+   TRANSITION COUNTDOWN
+   ========================================================= */
+function startTransition(gameName, gameType, callback) {
+  gamePhase = 'transition';
+  showScreen('transition-screen');
+  const lvNum = lv(gameType);
+  const lvStr = lvNum === 0 ? '' : ` ★`.repeat(Math.min(lvNum, 5));
+  document.getElementById('next-game-label').textContent = gameName + lvStr;
+
+  let n = 3;
+  const numEl = document.getElementById('countdown-num');
+
+  function tick() {
+    numEl.textContent = n;
+    numEl.classList.remove('countdown-pop');
+    void numEl.offsetWidth;
+    numEl.style.animation = 'none';
+    void numEl.offsetWidth;
+    numEl.style.animation = 'countdown-pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards';
+
+    if (n <= 0) {
+      showScreen('game-screen');
+      gamePhase = 'playing';
+      callback();
+      return;
+    }
+    n--;
+    setTimeout(tick, 380);
+  }
+  tick();
+}
+
+/* =========================================================
+   GAME SELECTOR
+   ========================================================= */
+function nextRound() {
+  roundCount++;
+  const area = document.getElementById('game-area');
+  area.innerHTML = '';
+
+  // pick random game (avoid repeating same type)
+  let type;
+  do { type = GAME_TYPES[Math.floor(Math.random() * GAME_TYPES.length)]; }
+  while (type === currentGame && Math.random() > 0.3);
+  currentGame = type;
+
+  const names = { bar: 'タイミング！', appear: 'たたけ！', hold: 'ひっぱれ！', dodge: 'よけろ！', mirror: 'まねしろ！' };
+  startTransition(names[type], type, () => {
+    if (type === 'bar') startBarGame();
+    else if (type === 'appear') startAppearGame();
+    else if (type === 'hold') startHoldGame();
+    else if (type === 'dodge') startDodgeGame();
+    else if (type === 'mirror') startMirrorGame();
+  });
+}
+
+/* =========================================================
+   GAME 1: BAR TIMING
+   ========================================================= */
+function startBarGame() {
+  const area = document.getElementById('game-area');
+  const L = lv('bar');
+  // speed: 0.5→1.8, zone shrinks, perfect zone shrinks
+  const speed     = Math.min(1.6 + L * 0.25, 3.5);
+  const zoneW     = Math.max(0.12, 0.30 - L * 0.025);
+  const perfectW  = Math.max(0.05, 0.14 - L * 0.015);
+  // lv5+ adds a second cursor (decoy) — handled via label
+  const lvLabel = L === 0 ? 'ゾーンに合わせてタップ！' :
+                  L <= 2  ? `スピードUP！(Lv.${L})` :
+                  L <= 4  ? `ゾーン激せまい！(Lv.${L})` :
+                            `限界速度！(Lv.${L})⚡`;
+
+  area.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;width:100%;gap:12px;padding:24px">
+      <div style="font-size:1rem;color:var(--white);opacity:0.7;letter-spacing:.05em;margin-bottom:4px">${lvLabel}</div>
+      <div class="bar-container">
+        <div class="bar-track" id="bar-track">
+          <div class="bar-zone" id="bar-zone"></div>
+          <div class="bar-perfect-zone" id="bar-perfect-zone"></div>
+          <div class="bar-cursor" id="bar-cursor"></div>
+        </div>
+      </div>
+      <div class="tap-target-bar" id="bar-tap-btn">👏 タップ！</div>
+    </div>
+  `;
+
+  const zoneStart = 0.2 + Math.random() * (0.6 - zoneW);
+  const perfectStart = zoneStart + (zoneW - perfectW) / 2;
+
+  document.getElementById('bar-zone').style.left = (zoneStart * 100) + '%';
+  document.getElementById('bar-zone').style.width = (zoneW * 100) + '%';
+  document.getElementById('bar-perfect-zone').style.left = (perfectStart * 100) + '%';
+  document.getElementById('bar-perfect-zone').style.width = (perfectW * 100) + '%';
+
+  let pos = 0;
+  let dir = 1;
+  let rafId;
+  let done = false;
+  let lastTime = null;
+
+  function animate(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = (ts - lastTime) / 1000;
+    lastTime = ts;
+    pos += dir * speed * dt;
+    if (pos >= 1) { pos = 1; dir = -1; }
+    if (pos <= 0) { pos = 0; dir = 1; }
+    document.getElementById('bar-cursor').style.left = (pos * 100) + '%';
+    rafId = requestAnimationFrame(animate);
+  }
+  rafId = requestAnimationFrame(animate);
+
+  function onTap() {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(rafId);
+
+    const inZone    = pos >= zoneStart && pos <= zoneStart + zoneW;
+    const inPerfect = pos >= perfectStart && pos <= perfectStart + perfectW;
+
+    if (inPerfect) {
+      showFeedback('パーフェクト！', 'var(--accent2)');
+      addScore(200);
+      clearGame('bar', 900);
+    } else if (inZone) {
+      showFeedback('グッド！', 'var(--accent3)');
+      addScore(100);
+      clearGame('bar', 900);
+    } else {
+      showFeedback('ミス…', 'var(--miss)');
+      loseLife();
+      if (lives > 0) setTimeout(nextRound, 900);
+    }
+  }
+
+  document.getElementById('bar-tap-btn').addEventListener('pointerdown', onTap);
+
+  // auto-miss after 4s
+  setTimeout(() => {
+    if (!done) {
+      done = true;
+      cancelAnimationFrame(rafId);
+      showFeedback('おそい！', 'var(--miss)');
+      loseLife();
+      if (lives > 0) setTimeout(nextRound, 900);
+    }
+  }, 4000);
+}
+
+/* =========================================================
+   GAME 2: APPEAR TARGETS
+   ========================================================= */
+function startAppearGame() {
+  const area = document.getElementById('game-area');
+  area.innerHTML = `<div class="appear-area" id="appear-inner"></div>`;
+
+  const L = lv('appear');
+  let done = false;
+  let hitCount = 0;
+  const totalTargets  = 3 + L;
+  const timePerTarget = Math.max(350, 900 - L * 100);
+  let firstTapDeadline = null; // set when first target spawns
+
+  function spawnTarget() {
+    if (done) return;
+    const inner = document.getElementById('appear-inner');
+    if (!inner) return;
+
+    const spawnTime = performance.now();
+    // first target: must tap within 1000ms or miss
+    const isFirst = hitCount === 0;
+
+    const emoji = EMOJIS_APPEAR[Math.floor(Math.random() * EMOJIS_APPEAR.length)];
+    const colors = ['#ff4fc820','#ffe44f20','#4ff0b820','#ff6b4f20','#b44fff20'];
+    const borders = ['var(--accent1)','var(--accent2)','var(--accent3)','var(--accent4)','#b44fff'];
+    const ci = Math.floor(Math.random() * colors.length);
+
+    const el = document.createElement('div');
+    el.className = 'appear-target';
+    el.textContent = emoji;
+    el.style.background = colors[ci];
+    el.style.border = `3px solid ${borders[ci]}`;
+
+    const aw = area.offsetWidth;
+    const ah = area.offsetHeight;
+    const margin = 60;
+    el.style.left = (margin + Math.random() * (aw - margin * 2 - 88)) + 'px';
+    el.style.top  = (margin + Math.random() * (ah - margin * 2 - 88)) + 'px';
+    inner.appendChild(el);
+    void el.offsetWidth;
+    el.classList.add('show');
+
+    // first-tap 1s deadline ring on element
+    if (isFirst) {
+      el.style.outline = '3px solid var(--accent2)';
+      el.style.outlineOffset = '4px';
+      setTimeout(() => { if (el.parentNode) el.style.outline = ''; }, 1000);
+    }
+
+    let hit = false;
+    const miss = setTimeout(() => {
+      if (!hit && !done) {
+        el.remove();
+        loseLife();
+        if (lives > 0 && hitCount < totalTargets) spawnTarget();
+        else if (lives <= 0) done = true;
+      }
+    }, timePerTarget);
+
+    el.addEventListener('pointerdown', () => {
+      if (hit || done) return;
+      // first tap must be within 1000ms
+      if (isFirst && performance.now() - spawnTime > 700) {
+        hit = true;
+        clearTimeout(miss);
+        el.remove();
+        showFeedback('おそい！', 'var(--miss)');
+        loseLife();
+        if (lives > 0) setTimeout(nextRound, 800);
+        return;
+      }
+      hit = true;
+      clearTimeout(miss);
+      el.classList.add('hit');
+      addScore(150);
+      showFeedback(['ナイス！','やった！','いえい！'][Math.floor(Math.random()*3)], 'var(--accent3)');
+      setTimeout(() => el.remove(), 200);
+      hitCount++;
+      if (hitCount >= totalTargets) {
+        done = true;
+        showFeedback('クリア！', 'var(--accent2)');
+        clearGame('appear', 700);
+      } else {
+        spawnTarget();
+      }
+    });
+  }
+
+  spawnTarget();
+}
+
+/* =========================================================
+   GAME 3: SWIPE（ひっぱれ！）
+   矢印の方向にスワイプするだけ！反射神経ゲーム
+   ========================================================= */
+function startHoldGame() {
+  const area = document.getElementById('game-area');
+  const L = lv('hold');
+
+  const TOTAL     = 4 + L;                          // クリアに必要な回数
+  const TIME_LIMIT = Math.max(600, 1200 - L * 150); // 1回あたりの制限時間ms
+  const DIRS = ['←', '→', '↑', '↓'];
+  const DIR_LABELS = { '←': 'ひだり', '→': 'みぎ', '↑': 'うえ', '↓': 'した' };
+  // lv0-1は左右のみ、lv2+は上下も追加
+  const availableDirs = L >= 2 ? DIRS : ['←', '→'];
+
+  const lvLabel = L === 0 ? '矢印の方向にスワイプ！' :
+                  L === 1 ? `はやくスワイプ！(Lv.${L})` :
+                  L <= 3  ? `上下も追加！(Lv.${L})` :
+                            `超反射神経！(Lv.${L})⚡`;
+
+  area.innerHTML = `
+    <div class="swipe-area" id="swipe-area">
+      <div style="font-size:0.85rem;color:rgba(255,255,255,0.5);letter-spacing:0.1em;position:absolute;top:16px">${lvLabel}</div>
+      <svg class="swipe-timer-ring" viewBox="0 0 200 200">
+        <circle class="swipe-ring-bg"   cx="100" cy="100" r="88"/>
+        <circle class="swipe-ring-fill" id="swipe-ring" cx="100" cy="100" r="88"
+          stroke-dasharray="${2*Math.PI*88}" stroke-dashoffset="0"/>
+      </svg>
+      <div class="swipe-command" id="swipe-cmd">？</div>
+      <div class="swipe-hint" id="swipe-hint">よみこみ中…</div>
+      <div class="swipe-progress-dots" id="swipe-dots"></div>
+    </div>
+  `;
+
+  // dots
+  const dotsEl = document.getElementById('swipe-dots');
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'swipe-dot';
+    dotsEl.appendChild(d);
+  }
+
+  const cmdEl   = document.getElementById('swipe-cmd');
+  const hintEl  = document.getElementById('swipe-hint');
+  const ringEl  = document.getElementById('swipe-ring');
+  const circumference = 2 * Math.PI * 88;
+
+  let done        = false;
+  let step        = 0;
+  let currentDir  = null;
+  let stepStart   = null;
+  let rafId       = null;
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  function updateDots() {
+    const dots = dotsEl.querySelectorAll('.swipe-dot');
+    dots.forEach((d, i) => {
+      d.classList.toggle('done',    i < step);
+      d.classList.toggle('current', i === step);
+    });
+  }
+
+  function nextStep() {
+    if (done) return;
+    if (step >= TOTAL) {
+      done = true;
+      showFeedback('クリア！', 'var(--accent2)');
+      addScore(100 + TOTAL * 25);
+      clearGame('hold', 700);
+      return;
+    }
+
+    currentDir = availableDirs[Math.floor(Math.random() * availableDirs.length)];
+    cmdEl.textContent = currentDir;
+    cmdEl.style.color = ['var(--accent1)','var(--accent2)','var(--accent3)','var(--accent4)'][step % 4];
+    cmdEl.classList.remove('pulse');
+    void cmdEl.offsetWidth;
+    cmdEl.classList.add('pulse');
+    hintEl.textContent = DIR_LABELS[currentDir] + 'にスワイプ！';
+    stepStart = performance.now();
+    updateDots();
+
+    cancelAnimationFrame(rafId);
+    function tickRing(ts) {
+      if (done) return;
+      const elapsed = ts - stepStart;
+      const prog = Math.min(elapsed / TIME_LIMIT, 1);
+      ringEl.style.strokeDashoffset = circumference * prog;
+      if (prog >= 1) {
+        // time out
+        done = true;
+        showFeedback('おそい！', 'var(--miss)');
+        loseLife();
+        if (lives > 0) setTimeout(nextRound, 800);
+        return;
+      }
+      rafId = requestAnimationFrame(tickRing);
+    }
+    rafId = requestAnimationFrame(tickRing);
+  }
+
+  function onSwipe(dx, dy) {
+    if (done || !currentDir) return;
+    const absDx = Math.abs(dx), absDy = Math.abs(dy);
+    if (Math.max(absDx, absDy) < 30) return; // too short
+
+    let swiped;
+    if (absDx > absDy) {
+      swiped = dx > 0 ? '→' : '←';
+    } else {
+      swiped = dy > 0 ? '↓' : '↑';
+    }
+
+    cancelAnimationFrame(rafId);
+
+    if (swiped === currentDir) {
+      step++;
+      updateDots();
+      showFeedback(['ナイス！','いえい！','よし！'][Math.floor(Math.random()*3)], 'var(--accent3)');
+      addScore(80);
+      setTimeout(nextStep, 150);
+    } else {
+      done = true;
+      showFeedback('ちがう！', 'var(--miss)');
+      loseLife();
+      if (lives > 0) setTimeout(nextRound, 800);
+    }
+  }
+
+  // pointer events for swipe detection
+  const swipeArea = document.getElementById('swipe-area');
+  let tracking = false;
+
+  swipeArea.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+    tracking = true;
+  }, { passive: false });
+
+  swipeArea.addEventListener('pointermove', e => {
+    if (!tracking) return;
+    e.preventDefault();
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 30) {
+      tracking = false;
+      onSwipe(dx, dy);
+    }
+  }, { passive: false });
+
+  swipeArea.addEventListener('pointerup', e => {
+    if (tracking) {
+      tracking = false;
+      onSwipe(e.clientX - touchStartX, e.clientY - touchStartY);
+    }
+  }, { passive: false });
+
+  swipeArea.addEventListener('pointercancel', () => { tracking = false; });
+
+  // start after brief pause
+  setTimeout(nextStep, 400);
+}
+
+/* =========================================================
+   GAME 4: DODGE
+   ========================================================= */
+function startDodgeGame() {
+  const area = document.getElementById('game-area');
+  const L = lv('dodge');
+  area.innerHTML = `
+    <div class="dodge-area" id="dodge-inner">
+      <div class="dodge-ground"></div>
+      <div class="dodge-player" id="dodge-player">🐣</div>
+      <div class="dodge-instruction">左右にタップで移動！${L >= 2 ? '　複数くる！' : ''}</div>
+    </div>
+  `;
+
+  const inner = document.getElementById('dodge-inner');
+  const player = document.getElementById('dodge-player');
+  const areaW = area.offsetWidth;
+
+  const lanes = [0.15, 0.38, 0.61, 0.84];
+  let playerLane = 1;
+  let done = false;
+  let survived = 0;
+  const targetSurvive = 5 + L * 2;                         // 5→7→9→…
+  const fallDuration  = Math.max(400, 1000 - L * 100);     // 1000→900→…→400ms
+  const spawnGap      = Math.max(200, 700 - L * 80);       // gap between spawns
+  const multiSpawn    = L >= 2 ? Math.min(L - 1, 3) : 1;  // lv2+ spawns 2 at once
+
+  function updatePlayerPos(animated) {
+    const x = lanes[playerLane] * areaW - 22;
+    player.style.left = x + 'px';
+  }
+  updatePlayerPos(false);
+
+  // tap left / right
+  inner.addEventListener('pointerdown', (e) => {
+    if (done) return;
+    const rect = inner.getBoundingClientRect();
+    const tx = e.clientX - rect.left;
+    if (tx < rect.width / 2) {
+      playerLane = Math.max(0, playerLane - 1);
+    } else {
+      playerLane = Math.min(lanes.length - 1, playerLane + 1);
+    }
+    updatePlayerPos(true);
+  });
+
+  function spawnOne() {
+    if (done) return;
+    // pick a lane different from player when possible
+    let lane;
+    do { lane = Math.floor(Math.random() * lanes.length); }
+    while (lane === playerLane && Math.random() > 0.25);
+
+    const emoji = EMOJIS_OBSTACLE[Math.floor(Math.random() * EMOJIS_OBSTACLE.length)];
+    const el = document.createElement('div');
+    el.className = 'dodge-obstacle';
+    el.textContent = emoji;
+    el.style.left = (lanes[lane] * areaW - 18) + 'px';
+    el.style.animationDuration = fallDuration + 'ms';
+    inner.appendChild(el);
+
+    const interval = setInterval(() => {
+      if (done || !el.parentNode) { clearInterval(interval); return; }
+      const elRect = el.getBoundingClientRect();
+      const plRect = player.getBoundingClientRect();
+      if (Math.abs(elRect.left - plRect.left) < 38 && Math.abs(elRect.top - plRect.top) < 48) {
+        clearInterval(interval);
+        el.remove();
+        if (!done) {
+          showFeedback('あたった！', 'var(--miss)');
+          loseLife();
+          if (lives <= 0) done = true;
+        }
+      }
+    }, 40);
+
+    setTimeout(() => {
+      clearInterval(interval);
+      if (!done && el.parentNode) {
+        el.remove();
+        survived++;
+        if (survived >= targetSurvive) {
+          done = true;
+          showFeedback('クリア！', 'var(--accent2)');
+          addScore(120 + survived * 20);
+          clearGame('dodge', 800);
+        }
+      }
+    }, fallDuration + 100);
+  }
+
+  function spawnObstacle() {
+    if (done) return;
+    // lv2+ spawns multiple lanes at once
+    const count = Math.min(multiSpawn, lanes.length - 1);
+    const usedLanes = new Set();
+    for (let i = 0; i < count; i++) {
+      let lane;
+      let tries = 0;
+      do { lane = Math.floor(Math.random() * lanes.length); tries++; }
+      while (usedLanes.has(lane) && tries < 10);
+      usedLanes.add(lane);
+    }
+    // spawn each with tiny offset so they don't all land at same pixel
+    [...usedLanes].forEach((_, idx) => spawnOne());
+
+    if (!done) {
+      setTimeout(spawnObstacle, spawnGap);
+    }
+  }
+
+  setTimeout(spawnObstacle, 400);
+}
+
+/* =========================================================
+   GAME 5: MIRROR (Simon Says)
+   ========================================================= */
+function startMirrorGame() {
+  const area = document.getElementById('game-area');
+
+  const BTNS = [
+    { emoji: '🔴', color: '#ff4444' },
+    { emoji: '🔵', color: '#4488ff' },
+    { emoji: '🟡', color: '#ffdd00' },
+    { emoji: '🟢', color: '#44dd66' },
+  ];
+
+  const L = lv('mirror');
+  const seqLen  = 2 + L;                          // 2→3→4→5…
+  const LIGHT   = Math.max(180, 320 - L * 35);    // flash gets shorter
+  const GAP     = Math.max(300, 450 - L * 50);    // gap between flashes shrinks
+  const lvLabel = L === 0 ? 'みてて！' :
+                  L <= 2  ? `はやくなってきた！(Lv.${L})` :
+                            `おぼえられる？(Lv.${L})🧠`;
+
+  const sequence = Array.from({ length: seqLen }, () => Math.floor(Math.random() * 4));
+  let playerIndex = 0;
+  let showing = true;
+  let done = false;
+  let autoMissTimer = null;
+
+  area.innerHTML = `
+    <div class="mirror-area">
+      <div class="mirror-instruction" id="mirror-instr">${lvLabel}</div>
+      <div class="mirror-sequence-display" id="mirror-seq-display"></div>
+      <div class="mirror-grid" id="mirror-grid"></div>
+    </div>
+  `;
+
+  // build sequence dots
+  const seqDisplay = document.getElementById('mirror-seq-display');
+  sequence.forEach((idx) => {
+    const dot = document.createElement('div');
+    dot.className = 'mirror-seq-dot';
+    dot.style.background = BTNS[idx].color;
+    seqDisplay.appendChild(dot);
+  });
+
+  // build buttons — start DARK (no color hint), reveal on input phase
+  const grid = document.getElementById('mirror-grid');
+  BTNS.forEach((btn, i) => {
+    const el = document.createElement('div');
+    el.className = 'mirror-btn';
+    el.id = `mbtn-${i}`;
+    el.textContent = '？';
+    el.style.background = 'rgba(255,255,255,0.06)';
+    el.style.borderColor = 'rgba(255,255,255,0.15)';
+    el.dataset.color = btn.color;
+    el.dataset.emoji = btn.emoji;
+    grid.appendChild(el);
+  });
+
+  function revealButtons() {
+    BTNS.forEach((btn, i) => {
+      const el = document.getElementById(`mbtn-${i}`);
+      if (!el) return;
+      el.textContent = btn.emoji;
+      el.style.background = btn.color + '33';
+      el.style.borderColor = btn.color + '55';
+    });
+  }
+
+  function lightBtn(idx, duration) {
+    const el = document.getElementById(`mbtn-${idx}`);
+    if (!el) return;
+    el.classList.add('lit');
+    setTimeout(() => { if (el) el.classList.remove('lit'); }, duration);
+  }
+
+  function enableInput() {
+    BTNS.forEach((_, i) => {
+      const el = document.getElementById(`mbtn-${i}`);
+      if (!el) return;
+      el.addEventListener('pointerdown', function handler() {
+        if (showing || done) return;
+        lightBtn(i, 180);
+        if (i === sequence[playerIndex]) {
+          const dot = seqDisplay.children[playerIndex];
+          dot.style.background = BTNS[sequence[playerIndex]].color;
+          dot.style.border = 'none';
+          dot.classList.add('active');
+          playerIndex++;
+          if (playerIndex >= sequence.length) {
+            done = true;
+            clearTimeout(autoMissTimer);
+            showFeedback('パーフェクト！', 'var(--accent2)');
+            addScore(100 + seqLen * 30);
+            clearGame('mirror', 800);
+          }
+        } else {
+          done = true;
+          clearTimeout(autoMissTimer);
+          showFeedback('ちがう！', 'var(--miss)');
+          loseLife();
+          if (lives > 0) setTimeout(nextRound, 800);
+        }
+      });
+    });
+  }
+
+  // play back the sequence step by step with flat scheduling
+  function playSequence() {
+    sequence.forEach((btnIdx, step) => {
+      const t = 600 + step * GAP;
+      setTimeout(() => {
+        if (done) return;
+        lightBtn(btnIdx, LIGHT);
+        const dot = seqDisplay.children[step];
+        if (dot) {
+          dot.classList.add('active');
+          setTimeout(() => dot.classList.remove('active'), LIGHT);
+        }
+      }, t);
+    });
+    // after all flashes, switch to input phase
+    const totalTime = 600 + seqLen * GAP;
+    setTimeout(() => {
+      if (done) return;
+      // hide dot colors before input phase
+      Array.from(seqDisplay.children).forEach(dot => {
+        dot.style.background = 'rgba(255,255,255,0.1)';
+        dot.style.border = '3px solid rgba(255,255,255,0.2)';
+      });
+      showing = false;
+      revealButtons();
+      const instr = document.getElementById('mirror-instr');
+      if (instr) instr.textContent = 'おなじじゅんばんに！';
+      autoMissTimer = setTimeout(() => {
+        if (!done) {
+          done = true;
+          showFeedback('おそい！', 'var(--miss)');
+          loseLife();
+          if (lives > 0) setTimeout(nextRound, 800);
+        }
+      }, 8000);
+    }, totalTime);
+  }
+
+  enableInput();
+  playSequence();
+}
+
+/* =========================================================
+   GAME FLOW
+   ========================================================= */
+function startGame() {
+  score = 0;
+  lives = 3;
+  combo = 0;
+  roundCount = 0;
+  currentGame = null;
+  GAME_TYPES.forEach(t => clears[t] = 0);
+
+  document.getElementById('score-value').textContent = '0';
+  document.getElementById('combo-display').textContent = '';
+  const lifeEls = document.querySelectorAll('#lives-display .life');
+  lifeEls.forEach(el => el.classList.remove('lost'));
+
+  showScreen('game-screen');
+  nextRound();
+}
+
+function endGame() {
+  gamePhase = 'result';
+  const isNew = score > hiScore;
+  if (isNew) {
+    hiScore = score;
+    localStorage.setItem('pachi_hi', hiScore);
+    document.getElementById('hi-score-title').textContent = `ハイスコア：${hiScore}`;
+  }
+
+  const resultEmojis = score >= 500 ? '🏆' : score >= 300 ? '🎉' : score >= 100 ? '👍' : '😅';
+  const resultTitles = score >= 500 ? 'すごい！' : score >= 300 ? 'グッドゲーム！' : 'ゲームオーバー';
+
+  document.getElementById('result-emoji').textContent = resultEmojis;
+  document.getElementById('result-title').textContent = resultTitles;
+  document.getElementById('result-score').textContent = score;
+  document.getElementById('result-new-record').classList.toggle('hidden', !isNew);
+
+  showScreen('result-screen');
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+document.getElementById('hi-score-title').textContent = `ハイスコア：${hiScore}`;
+document.getElementById('start-btn').addEventListener('pointerdown', startGame);
+document.getElementById('retry-btn').addEventListener('pointerdown', startGame);
+</script>
+</body>
+</html>
